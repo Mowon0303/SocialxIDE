@@ -16,6 +16,7 @@ const {
   normalizeCompletionResult,
   normalizeDefinitionResult,
   normalizeLspDiagnostics,
+  normalizeTextEdits,
   positionInRegion,
   resolveLanguageServerCommand,
   sanitizeSpellRanges,
@@ -935,6 +936,21 @@ test('language service normalizes LSP payloads for renderer diagnostics and navi
     kind: 'function',
     apply: undefined,
   }]);
+
+  const edits = normalizeTextEdits([
+    {
+      range: { start: { line: 0, character: 0 }, end: { line: 0, character: 11 } },
+      newText: 'int main() {',
+    },
+    { range: { start: { line: 1, character: 0 }, end: { line: 1, character: 9 } }, newText: '  return 0;' },
+    null,
+    { newText: 'ignored without a range' },
+  ], 'src/main.cpp');
+  assert.deepEqual(edits, [
+    { path: 'src/main.cpp', startLine: 1, startColumn: 1, endLine: 1, endColumn: 12, newText: 'int main() {' },
+    { path: 'src/main.cpp', startLine: 2, startColumn: 1, endLine: 2, endColumn: 10, newText: '  return 0;' },
+  ]);
+  assert.deepEqual(normalizeTextEdits(null, 'src/main.cpp'), []);
 });
 
 test('language service maps spell issue offsets back into original document ranges', () => {
